@@ -85,3 +85,17 @@ describe("ulid", () => {
         expect(id).toMatch(ULID_REXP);
     });
 });
+
+describe("seed time of 0", () => {
+    it("ulid honours an explicit seed time of 0", () => {
+        expect(ulid(0, () => 0)).to.equal("00000000000000000000000000");
+        expect(decodeTime(ulid(0, () => 0))).to.equal(0);
+    });
+
+    it("monotonicFactory honours an explicit seed time of 0", () => {
+        const factory = monotonicFactory(() => 0);
+        expect(factory(0)).to.equal("00000000000000000000000000");
+        expect(factory(0)).to.equal("00000000000000000000000001");
+        expect(factory(1)).to.equal("00000000010000000000000000");
+    });
+});

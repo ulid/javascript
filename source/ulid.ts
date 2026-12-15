@@ -154,10 +154,10 @@ export function isValid(id: string): boolean {
  */
 export function monotonicFactory(prng?: PRNG): ULIDFactory {
     const currentPRNG = prng || detectPRNG();
-    let lastTime: number = 0,
+    let lastTime: number = -1,
         lastRandom: string;
     return function _ulid(seedTime?: number): ULID {
-        const seed = !seedTime || isNaN(seedTime) ? Date.now() : seedTime;
+        const seed = seedTime === undefined || isNaN(seedTime) ? Date.now() : seedTime;
         if (seed <= lastTime) {
             const incrementedRandom = (lastRandom = incrementBase32(lastRandom));
             return encodeTime(lastTime, TIME_LEN) + incrementedRandom;
@@ -178,6 +178,6 @@ export function monotonicFactory(prng?: PRNG): ULIDFactory {
  */
 export function ulid(seedTime?: number, prng?: PRNG): ULID {
     const currentPRNG = prng || detectPRNG();
-    const seed = !seedTime || isNaN(seedTime) ? Date.now() : seedTime;
+    const seed = seedTime === undefined || isNaN(seedTime) ? Date.now() : seedTime;
     return encodeTime(seed, TIME_LEN) + encodeRandom(RANDOM_LEN, currentPRNG);
 }
