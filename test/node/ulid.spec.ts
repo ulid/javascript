@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeTime, encodeTime, monotonicFactory, ulid, ULIDFactory } from "../../";
+import { decodeTime, encodeTime, monotonicFactory, ulid, ULIDError, ULIDFactory } from "../../";
 
 const ULID_REXP = /^[0-7][0-9a-hjkmnp-tv-zA-HJKMNP-TV-Z]{25}$/;
 
@@ -76,6 +76,28 @@ describe("monotonicFactory", () => {
                 expect(stubbedUlid(1469918176386)).to.equal("01ARYZ6S42YYYYYYYYYYYYYYYY");
             });
         });
+    });
+});
+
+describe("monotonicFactory invalid seed times", () => {
+    it("throws ULIDError for a negative first seed and stays usable", () => {
+        const factory = monotonicFactory(() => 0.5);
+        expect(() => factory(-5)).to.throw(ULIDError);
+        expect(factory(1000)).to.equal("00000000Z8GGGGGGGGGGGGGGGG");
+    });
+
+    it("does not poison the factory after a too-large seed", () => {
+        const factory = monotonicFactory(() => 0.5);
+        expect(factory(1000)).to.equal("00000000Z8GGGGGGGGGGGGGGGG");
+        expect(() => factory(281474976710656)).to.throw(ULIDError);
+        expect(factory(2000)).to.equal("00000001YGGGGGGGGGGGGGGGGG");
+    });
+
+    it("does not poison the factory after a fractional seed", () => {
+        const factory = monotonicFactory(() => 0.5);
+        expect(factory(1000)).to.equal("00000000Z8GGGGGGGGGGGGGGGG");
+        expect(() => factory(2000.5)).to.throw(ULIDError);
+        expect(factory(2000)).to.equal("00000001YGGGGGGGGGGGGGGGGG");
     });
 });
 
