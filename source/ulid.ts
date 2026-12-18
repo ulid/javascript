@@ -158,13 +158,20 @@ export function monotonicFactory(prng?: PRNG): ULIDFactory {
         lastRandom: string;
     return function _ulid(seedTime?: number): ULID {
         const seed = !seedTime || isNaN(seedTime) ? Date.now() : seedTime;
+        // Validate the seed before touching factory state: an invalid seed
+        // (negative, fractional, or above TIME_MAX) must throw the same
+        // ULIDError as ulid(), not crash on the first call or poison
+        // lastTime so every later call keeps throwing.
+        const encodedSeed = encodeTime(seed, TIME_LEN);
         if (seed <= lastTime) {
-            const incrementedRandom = (lastRandom = incrementBase32(lastRandom));
+            const incrementedRandom = incrementBase32(lastRandom);
+            lastRandom = incrementedRandom;
             return encodeTime(lastTime, TIME_LEN) + incrementedRandom;
         }
+        const newRandom = encodeRandom(RANDOM_LEN, currentPRNG);
         lastTime = seed;
-        const newRandom = (lastRandom = encodeRandom(RANDOM_LEN, currentPRNG));
-        return encodeTime(seed, TIME_LEN) + newRandom;
+        lastRandom = newRandom;
+        return encodedSeed + newRandom;
     };
 }
 
